@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MenuPro | Restaurant Menu Management</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: '#1d4ed8',
+            brandDark: '#1e3a8a'
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-900 dark:text-slate-100 transition-colors duration-200">
+
+  <!-- ================= AUTHENTICATION SCREEN (LOGIN / REGISTER) ================= -->
+  <div id="authScreen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-blue-800 to-blue-600">
+    <div class="bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 rounded-2xl shadow-2xl max-w-md w-full p-8 space-y-6">
+      <div class="text-center space-y-1">
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-blue-100 text-blue-700 text-2xl mb-2">
+          <i class="fa-solid fa-utensils"></i>
+        </div>
+        <h1 class="text-2xl font-bold">MenuPro Admin</h1>
+        <p class="text-sm text-slate-500 dark:text-slate-400">Restaurant Menu & Kitchen Management</p>
+      </div>
+
+      <!-- Auth Tabs -->
+      <div class="grid grid-cols-2 bg-slate-100 dark:bg-slate-700 p-1 rounded-lg text-sm font-semibold">
+        <button id="tabLogin" onclick="switchAuthTab('login')" class="py-2 rounded-md bg-white dark:bg-slate-800 text-blue-700 dark:text-blue-400 shadow-sm">
+          Login
+        </button>
+        <button id="tabRegister" onclick="switchAuthTab('register')" class="py-2 rounded-md text-slate-600 dark:text-slate-300">
+          Register
+        </button>
+      </div>
+
+      <!-- Error / Success Alert -->
+      <div id="authAlert" class="hidden text-sm px-4 py-2.5 rounded-lg font-medium"></div>
+
+      <!-- Login Form -->
+      <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase mb-1">Email Address</label>
+          <input id="loginEmail" type="email" required placeholder="admin@menupro.in" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-700" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase mb-1">Password</label>
+          <input id="loginPassword" type="password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-700" />
+        </div>
+        <button type="submit" class="w-full bg-blue-700 hover:bg-blue-800 text-white py-2.5 rounded-lg font-semibold transition">
+          Sign In
+        </button>
+        <p class="text-xs text-center text-slate-500">
+          Demo Account: <span class="font-semibold">admin@menupro.in</span> / <span class="font-semibold">admin123</span>
+        </p>
+      </form>
+
+      <!-- Register Form -->
+      <form id="registerForm" onsubmit="handleRegister(event)" class="hidden space-y-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase mb-1">Manager / Chef Name</label>
+          <input id="regName" type="text" required placeholder="e.g., Arjun Krishnan" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-700" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase mb-1">Role</label>
+          <select id="regRole" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-700">
+            <option value="Restaurant Manager">Restaurant Manager</option>
+            <option value="Head Chef">Head Chef</option>
+            <option value="Staff">Kitchen Staff</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase mb-1">Email Address</label>
+          <input id="regEmail" type="email" required placeholder="you@restaurant.in" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-700" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase mb-1">Password</label>
+          <input id="regPassword" type="password" minlength="6" required placeholder="Min 6 characters" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-700" />
+        </div>
+        <button type="submit" class="w-full bg-blue-700 hover:bg-blue-800 text-white py-2.5 rounded-lg font-semibold transition">
+          Create Account
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MAIN APPLICATION SHELL (HIDDEN UNTIL LOGGED IN) ================= -->
+  <div id="appShell" class="hidden">
+    <!-- Mobile Top Header -->
+    <header class="md:hidden flex items-center justify-between bg-blue-700 text-white px-4 py-3 shadow">
+      <div class="flex items-center gap-2 font-bold text-lg">
+        <i class="fa-solid fa-utensils"></i> MenuPro
+      </div>
+      <button id="mobileMenuBtn" class="p-2 rounded hover:bg-blue-600">
+        <i class="fa-solid fa-bars text-xl"></i>
+      </button>
+    </header>
+
+    <div class="flex min-h-screen">
+      <!-- Sidebar Navigation -->
+      <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-40 w-64 bg-blue-700 text-white transform -translate-x-full md:translate-x-0 transition-transform duration-200 flex flex-col justify-between">
+        <div>
+          <div class="p-6 text-2xl font-bold flex items-center gap-3 border-b border-blue-600">
+            <i class="fa-solid fa-utensils"></i>
+            <span>MenuPro</span>
+          </div>
+
+          <!-- Logged-in User Badge -->
+          <div class="px-6 py-3 bg-blue-800/60 border-b border-blue-600 text-xs">
+            <p id="loggedUserName" class="font-bold text-sm truncate">Admin User</p>
+            <p id="loggedUserRole" class="text-blue-200">Restaurant Manager</p>
+          </div>
+
+          <nav class="p-4 space-y-1" id="navLinks">
+            <button data-section="dashboard" class="nav-btn active w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left font-medium bg-blue-600">
+              <i class="fa-solid fa-chart-line w-5"></i> Dashboard
+            </button>
+            <button data-section="menu" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left font-medium hover:bg-blue-600/70">
+              <i class="fa-solid fa-burger w-5"></i> Menu Items
+            </button>
+            <button data-section="categories" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left font-medium hover:bg-blue-600/70">
+              <i class="fa-solid fa-layer-group w-5"></i> Categories
+            </button>
+            <button data-section="availability" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left font-medium hover:bg-blue-600/70">
+              <i class="fa-solid fa-clipboard-check w-5"></i> Daily Availability
+            </button>
+            <button data-section="reports" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left font-medium hover:bg-blue-600/70">
+              <i class="fa-solid fa-file-csv w-5"></i> Reports
+            </button>
+          </nav>
+        </div>
+
+        <div class="p-4 border-t border-blue-600 space-y-2">
+          <button id="themeToggle" class="w-full flex items-center justify-center gap-2 bg-blue-800 hover:bg-blue-900 py-2.5 px-4 rounded-lg text-sm font-medium">
+            <i class="fa-solid fa-moon"></i> Dark Mode
+          </button>
+          <button onclick="handleLogout()" class="w-full flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-700 py-2.5 px-4 rounded-lg text-sm font-medium">
+            <i class="fa-solid fa-right-from-bracket"></i> Logout
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main Content Area -->
+      <main class="flex-1 p-6 md:p-8 overflow-x-hidden">
+        <!-- SECTION 1: DASHBOARD -->
+        <section id="section-dashboard" class="app-section space-y-6">
+          <div>
+            <h1 class="text-2xl md:text-3xl font-bold">Dashboard</h1>
+            <p class="text-slate-500 dark:text-slate-400 text-sm">Restaurant overview, pricing breakdown, and category analytics</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
+              <p class="text-sm text-slate-500 dark:text-slate-400">Total Dishes</p>
+              <p id="kpiTotalDishes" class="text-3xl font-bold text-blue-600 mt-1">0</p>
+            </div>
+            <div class="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
+              <p class="text-sm text-slate-500 dark:text-slate-400">Categories</p>
+              <p id="kpiCategories" class="text-3xl font-bold text-blue-600 mt-1">0</p>
+            </div>
+            <div class="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
+              <p class="text-sm text-slate-500 dark:text-slate-400">Average Price</p>
+              <p id="kpiAvgPrice" class="text-3xl font-bold text-blue-600 mt-1">₹0</p>
+            </div>
+            <div class="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
+              <p class="text-sm text-slate-500 dark:text-slate-400">Available Today</p>
+              <p id="kpiAvailable" class="text-3xl font-bold text-emerald-600 mt-1">0</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
+              <h2 class="text-sm font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400 mb-4">Dishes per Category</h2>
+              <div class="h-64"><canvas id="categoryChart"></canvas></div>
+            </div>
+            <div class="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
+              <h2 class="text-sm font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400 mb-4">Dietary & Stock Split</h2>
+              <div class="h-64"><canvas id="dietChart"></canvas></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 2: MENU ITEMS -->
+        <section id="section-menu" class="app-section hidden space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h1 class="text-2xl md:text-3xl font-bold">Menu Items</h1>
+              <p class="text-slate-500 dark:text-slate-400 text-sm">Search, filter, add, edit, and remove restaurant dishes</p>
+            </div>
+            <button onclick="openItemModal()" class="bg-blue-700 hover:bg-blue-800 text-white px-4 py-2.5 rounded-lg font-medium flex items-center gap-2 self-start">
+              <i class="fa-solid fa-plus"></i> Add Dish
+            </button>
+          </div>
+          <div class="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 grid grid-cols-1 md:grid-cols-3 gap-3">
+            <input id="searchInput" type="text" placeholder="Search dish name..." class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-700" />
+            <select id="filterCategory" class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-700">
+              <option value="All">All Categories</option>
+            </select>
+            <select id="filterDiet" class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-700">
+              <option value="All">All Dietary Types</option>
+              <option value="Veg">Veg</option>
+              <option value="Non-Veg">Non-Veg</option>
+            </select>
+          </div>
+          <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+            <div class="bg-blue-50 dark:bg-slate-700/60 px-6 py-3 text-xs font-bold uppercase text-blue-800 dark:text-blue-300">
+              Restaurant Menu Overview
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 dark:border-slate-700 text-xs uppercase text-slate-500">
+                    <th class="py-3 px-6">ID</th>
+                    <th class="py-3 px-6">Dish Name</th>
+                    <th class="py-3 px-6">Category</th>
+                    <th class="py-3 px-6">Type</th>
+                    <th class="py-3 px-6">Price (₹)</th>
+                    <th class="py-3 px-6">Status</th>
+                    <th class="py-3 px-6 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="menuTableBody" class="divide-y divide-slate-200 dark:divide-slate-700 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 3: CATEGORIES -->
+        <section id="section-categories" class="app-section hidden space-y-6">
+          <div>
+            <h1 class="text-2xl md:text-3xl font-bold">Categories</h1>
+            <p class="text-slate-500 dark:text-slate-400 text-sm">Organize menu sections and monitor dish counts per category</p>
+          </div>
+          <div class="flex gap-3 max-w-md">
+            <input id="newCategoryInput" type="text" placeholder="e.g., South Indian, Tandoor" class="flex-1 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-800" />
+            <button onclick="addCategory()" class="bg-blue-700 hover:bg-blue-800 text-white px-4 py-2 rounded-lg font-medium">Add</button>
+          </div>
+          <div id="categoryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- SECTION 4: DAILY AVAILABILITY -->
+        <section id="section-availability" class="app-section hidden space-y-6">
+          <div>
+            <h1 class="text-2xl md:text-3xl font-bold">Daily Kitchen Availability</h1>
+            <p class="text-slate-500 dark:text-slate-400 text-sm">Toggle real-time stock status for today's service</p>
+          </div>
+          <div id="availabilityList" class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 divide-y divide-slate-200 dark:divide-slate-700"></div>
+        </section>
+
+        <!-- SECTION 5: REPORTS -->
+        <section id="section-reports" class="app-section hidden space-y-6">
+          <div>
+            <h1 class="text-2xl md:text-3xl font-bold">Reports</h1>
+            <p class="text-slate-500 dark:text-slate-400 text-sm">Download CSV exports for menu catalog, pricing, and daily stock</p>
+          </div>
+          <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 divide-y divide-slate-200 dark:divide-slate-700">
+            <div class="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h3 class="font-bold">Full Menu Catalog Report</h3>
+                <p class="text-sm text-slate-500">Export all dish IDs, categories, dietary tags, prices (₹), and status</p>
+              </div>
+              <button onclick="exportCSV('full')" class="bg-blue-700 hover:bg-blue-800 text-white px-4 py-2 rounded-lg text-sm font-medium self-start">
+                <i class="fa-solid fa-download mr-1"></i> Download Menu CSV
+              </button>
+            </div>
+            <div class="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h3 class="font-bold">Sold-Out & Kitchen Stock Report</h3>
+                <p class="text-sm text-slate-500">Export items currently marked Sold Out or Chef Special</p>
+              </div>
+              <button onclick="exportCSV('stock')" class="bg-blue-700 hover:bg-blue-800 text-white px-4 py-2 rounded-lg text-sm font-medium self-start">
+                <i class="fa-solid fa-download mr-1"></i> Download Stock CSV
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Add / Edit Dish Modal -->
+  <div id="itemModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white dark:bg-slate-800 rounded-xl max-w-md w-full p-6 space-y-4 shadow-xl">
+      <h2 id="modalTitle" class="text-xl font-bold">Add Menu Item</h2>
+      <input type="hidden" id="editItemId" />
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold uppercase mb-1">Dish Name</label>
+          <input id="itemName" type="text" class="w-full px-3 py-2 rounded-lg border dark:bg-slate-700 dark:border-slate-600" placeholder="e.g., Paneer Tikka Masala" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold uppercase mb-1">Category</label>
+            <select id="itemCategory" class="w-full px-3 py-2 rounded-lg border dark:bg-slate-700 dark:border-slate-600"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase mb-1">Dietary Type</label>
+            <select id="itemDiet" class="w-full px-3 py-2 rounded-lg border dark:bg-slate-700 dark:border-slate-600">
+              <option value="Veg">Veg</option>
+              <option value="Non-Veg">Non-Veg</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold uppercase mb-1">Price (₹)</label>
+            <input id="itemPrice" type="number" min="1" class="w-full px-3 py-2 rounded-lg border dark:bg-slate-700 dark:border-slate-600" placeholder="240" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase mb-1">Status</label>
+            <select id="itemStatus" class="w-full px-3 py-2 rounded-lg border dark:bg-slate-700 dark:border-slate-600">
+              <option value="Available">Available</option>
+              <option value="Chef Special">Chef Special</option>
+              <option value="Sold Out">Sold Out</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-3">
+        <button onclick="closeItemModal()" class="px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600">Cancel</button>
+        <button onclick="saveMenuItem()" class="px-4 py-2 rounded-lg bg-blue-700 text-white font-medium">Save Dish</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
